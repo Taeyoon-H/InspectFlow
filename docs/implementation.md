@@ -1,10 +1,23 @@
-# InspectFlow 시설점검 앱 기능별 구현 설명
+# InspectFlow 작동 원리와 개발 안내
 
-한태윤 · Java 기반 Android 앱 1.5.1
+한태윤 · Java 기반 Android 앱 · [앱 소개](../README.md) · [사용 안내서](user-guide.md)
 
-InspectFlow는 현장에서 적은 점검값을 사무실에서 다시 입력하는 일을 줄이기 위해 만든 앱이다. 관리자는 기존 점검표를 등록하면서 사용할 칸과 입력 순서를 지정한다. 점검자는 휴대전화에서 항목별로 값을 입력한다. 앱은 각 값을 원본 표의 칸 주소에 대응시켜 결과 파일을 만든다.
+변전실 점검표에서 ‘HV-4 전압 A–B’ 칸을 측정 항목으로 연결하면 앱이 그 칸의 표·행·열 위치를 기억합니다. 점검자가 휴대폰에서 숫자를 입력하면 이번 점검의 기록에 저장하고, 내보낼 때 원본 양식 사본의 해당 칸에 씁니다. 같은 양식의 다음 점검은 별도 기록으로 시작합니다.
 
-## 목차
+<a id="build"></a>
+
+## 빌드와 테스트
+
+JDK 17과 Android SDK Platform 34를 준비합니다. Android Studio에서는 이 저장소의 루트 폴더를 열고 Gradle JDK를 17로 선택합니다. 명령줄에서는 `JAVA_HOME`과 `ANDROID_HOME`을 각각 JDK와 Android SDK 설치 경로로 지정한 뒤 저장소 루트에서 실행합니다.
+
+```powershell
+.\gradlew.bat :app:assembleDebug
+.\gradlew.bat :app:testDemoUnitTest :app:lintDemo :app:assembleDemo
+```
+
+macOS·Linux에서는 `.\gradlew.bat` 대신 `./gradlew`를 사용합니다. 첫 명령은 개발용 디버그 APK를 만들고, 두 번째 명령은 시연 빌드의 테스트와 정적 분석을 실행한 뒤 `app/build/outputs/apk/demo/app-demo.apk`를 만듭니다. 시연 빌드는 디버깅을 끄고 R8로 사용하지 않는 코드를 제거합니다. 이 빌드 설정은 로컬 Android 개발용 키로 서명하므로 별도 개발 환경에서 만든 APK는 공개 시연판과 인증서가 다를 수 있습니다. [앱 모듈 설정](../app/build.gradle) · [공개 APK 검증 결과](../SECURITY.md)
+
+## 기능별 구현
 
 1. [양식 가져오기와 문서 읽기](#forms)
 2. [문서 칸 연결과 입력 순서 설정](#mapping)
@@ -14,7 +27,7 @@ InspectFlow는 현장에서 적은 점검값을 사무실에서 다시 입력하
 6. [SQLite 구조와 Android 화면 구성](#structure)
 7. [OO관 양식으로 따라가는 코드와 테스트](#tests)
 
-아래 코드 블록은 최종 제출본의 Java 소스에서 발췌했다. 각 기능 설명에는 함수명과 발췌 위치를 함께 적었다. 앱은 Java 17을 사용하며 Android 8.0(API 26)부터 실행할 수 있다. [앱 모듈 설정](../app/build.gradle)
+아래 코드 발췌와 행 번호는 1.5.1 기준이다. 각 절의 파일 링크에서 현재 구현을 확인할 수 있다. 1.5.2에서 강화한 외부 문서 접근 검사는 [보안 점검 기록](../SECURITY.md)에 정리했다.
 
 **한 칸의 데이터가 이동하는 경로**　원본 문서의 셀 → 양식에 저장된 입력 항목(`template_fields`) → 이번 점검의 값(`inspection_values`) → 결과 파일의 원래 셀. 같은 양식을 여러 날 사용해도 각 점검은 별도의 ID를 가진다.
 
